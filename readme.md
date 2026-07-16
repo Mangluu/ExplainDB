@@ -4,6 +4,12 @@
 
 *Built in 48 hours with [Gong Qiao](https://github.com/Agent-QG) · originally at [Agent-QG/ExplainDB](https://github.com/Agent-QG/ExplainDB).*
 
+![ExplainDB — ask a database in plain English and get an answer, an auto-generated chart, and an explanation](docs/demo.png)
+
+> **▶ Watch the demo:** [2-minute video](https://www.youtube.com/watch?v=1gJaZMguamM)  ·  **[see a real run live](https://mangluu.github.io/ExplainDB/)** (question → sourced answer → chart → explanation)
+>
+> *The live page is a static snapshot of an actual session; the app itself is a live LLM pipeline — [run it locally](IMPROVEMENTS.md#running-locally) with your own key. See [IMPROVEMENTS.md](IMPROVEMENTS.md) for what's hardened and what's next.*
+
 ExplainDB is a Flask-based web application that allows users to query structured databases using natural language and automatically receive visualizations, natural language explanations, and full answers. The platform integrates GPT and the LIDA visualization engine to provide a seamless data exploration and understanding experience, especially for non-technical users.
 
 ## Project Overview

@@ -58,10 +58,18 @@ def process_query(
         "timedelta": datetime.timedelta,
     }
     try:
+        # NOTE: repr-eval, sandboxed to Decimal/datetime with no builtins — needed because the
+        # agent returns a stringified row repr. The real fix is structured tool output; see IMPROVEMENTS.md.
         search_result = eval(search_result, eval_globals)
     except Exception as e:
         print("⚠️ Failed to parse search_result:", e)
-        exit(1)
+        # Was `exit(1)` — that killed the whole web server on any bad row. Return a clean error instead.
+        return {
+            "final_answer": "Sorry — I couldn't parse the query result. Please try rephrasing your question.",
+            "json_result": [], "goals": [], "chart_code_list": [],
+            "chart_base64_list": [], "explanation_list": [], "trace_log": trace_log,
+            "df": pd.DataFrame(),
+        }
 
     df = pd.DataFrame(search_result)
 
@@ -71,10 +79,9 @@ def process_query(
             if df[col].std() != df[col].std():  # NaN std check
                 df[col] = df[col].fillna(0)
 
-    # Save raw JSON
+    # Serialize rows for the header-refinement prompt — kept in memory (removed the shared
+    # json_output/output.json write, which was a race condition under concurrent users).
     json_str = df.to_json(orient="records", force_ascii=False, indent=2)
-    with open("json_output/output.json", "w", encoding="utf-8") as f:
-        f.write(json_str)
 
     # Prepare GPT input for header refinement
     prompt = "You are a data analyst and json master. Please read the following JSON file and the user query process, and then complete the table headers for the JSON. Only output the new json content!"
@@ -90,8 +97,6 @@ def process_query(
             if clean_json_data is not None:
                 print("✅ Valid JSON extracted.")
                 json_str_output = json.dumps(clean_json_data, indent=2, ensure_ascii=False)
-                with open("json_output/output.json", "w", encoding="utf-8") as f:
-                    f.write(json_str_output)
                 return json_str_output
 
             print("❌ Invalid JSON format. Retrying...\n")
@@ -162,27 +167,24 @@ def process_query(
                         "Make the content informative but concise, avoiding unnecessary repetition. "
                         "Start the explanation with 'Explanation:' and end with 'Explanation end.'."
                     )
-                    for i in range(10):
+                    user_explanation = explanation  # fallback to the raw text if the rewrite fails
+                    for i in range(3):
                         try:
                             response = get_gpt_response(prompt, explanation)
-                            match = re.search(r'Explanation:.*?Explanation end\.', response, re.DOTALL)
+                            match = re.search(r'Explanation:(.*?)Explanation end\.', response, re.DOTALL)
                             if match:
-                                extracted = match.group(0).strip()
-                                print(f"✅ Explanation generated on attempt {i + 1}:\n")
+                                user_explanation = match.group(1).strip()
                                 break
-                            else:
-                                print(f"⚠️ Attempt {i + 1} failed to match Explanation. Retrying...")
                         except Exception as e:
-                            print(f"⚠️ Attempt {i + 1} failed with error: {e}")
+                            print(f"⚠️ Explanation rewrite attempt {i + 1} failed: {e}")
                         time.sleep(0.5)
-                    else:
-                        print("❌ All attempts failed to extract a valid Explanation.")
-
-                    get_gpt_response(prompt, explanation)
 
                     chart_code_list.append(chart.code)
                     chart_base64_list.append(chart.raster)
-                    explanation_list.append(explanation)
+                    # BUG FIX: this previously appended the RAW `explanation` (and re-called GPT once,
+                    # discarding the result) — so the whole user-friendly rewrite above did nothing and
+                    # every chart cost an extra wasted API call. Now the rewritten text is actually used.
+                    explanation_list.append(user_explanation)
                     success = True
                     break
             except Exception as e:

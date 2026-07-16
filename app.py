@@ -6,7 +6,8 @@ import os
 from flask_session import Session
 
 app = Flask(__name__)
-app.secret_key = "your_secret_key"
+# Load a strong secret from the environment; fall back to a random per-process key in dev.
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", os.urandom(24).hex())
 
 # Session config - store session on filesystem to avoid size limit
 app.config["SESSION_TYPE"] = "filesystem"
@@ -101,4 +102,6 @@ def clear_history():
 
 if __name__ == "__main__":
     os.makedirs(app.config["SESSION_FILE_DIR"], exist_ok=True)
-    app.run(debug=True)
+    # debug=True exposes the Werkzeug interactive debugger (remote code execution) — never in prod.
+    # Opt in locally with FLASK_DEBUG=1; default is off. For deployment use a WSGI server (gunicorn).
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
