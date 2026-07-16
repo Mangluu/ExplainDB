@@ -1,5 +1,9 @@
 # ExplainDB
 
+### 🏆 Aalto AI Hackathon 2025 — Winner
+
+*Built in 48 hours with [Gong Qiao](https://github.com/Agent-QG) · originally at [Agent-QG/ExplainDB](https://github.com/Agent-QG/ExplainDB).*
+
 ExplainDB is a Flask-based web application that allows users to query structured databases using natural language and automatically receive visualizations, natural language explanations, and full answers. The platform integrates GPT and the LIDA visualization engine to provide a seamless data exploration and understanding experience, especially for non-technical users.
 
 ## Project Overview
