@@ -1,6 +1,6 @@
 # ExplainDB
 
-### 🏆 Aalto AI Hackathon 2025 — Winner
+### 🥈 2nd Place — Aalto AI Hackathon 2025
 
 *Built in 48 hours with [Gong Qiao](https://github.com/Agent-QG) · originally at [Agent-QG/ExplainDB](https://github.com/Agent-QG/ExplainDB).*
 
